@@ -323,6 +323,17 @@ class App(tk.Tk):
     # ------------------------------------------------------------------ Tab 2
     def _build_tab2(self):
         t = self.tab2
+        # Group-comparison table lives at the BOTTOM (it has many columns and
+        # would otherwise squeeze the chart out of view if placed at the side).
+        bottom = ttk.Frame(t)
+        bottom.pack(side="bottom", fill="x", padx=10, pady=(0, 8))
+        ttk.Label(
+            bottom, text="Default vs. Non-default — group comparison (mean / median / std)",
+            font=("Segoe UI", 10, "bold"),
+        ).pack(anchor="w")
+        f, self.group_tree = make_table(bottom, height=3)
+        f.pack(fill="x")
+
         side = ttk.Frame(t)
         side.pack(side="left", fill="y", padx=10, pady=10)
 
@@ -345,13 +356,11 @@ class App(tk.Tk):
         ttk.Checkbutton(side, text="Box plot: split by default status", variable=self.split_var).pack(anchor="w", pady=8)
         ttk.Button(side, text="Draw chart", command=self._draw_chart).pack(fill="x", pady=4)
 
-        ttk.Label(side, text="\nDefault vs. Non-default\n(mean / median / std)", font=("Segoe UI", 10, "bold")).pack(anchor="w")
-        f, self.group_tree = make_table(side, height=7)
-        f.pack(fill="both", expand=True)
-
         self.fig = Figure(figsize=(8, 5), dpi=100)
         self.canvas = FigureCanvasTkAgg(self.fig, master=t)
         self.canvas.get_tk_widget().pack(side="right", fill="both", expand=True, padx=10, pady=10)
+        # redraw whenever the user opens this tab (the canvas has no size while hidden)
+        self.nb.bind("<<NotebookTabChanged>>", self._on_tab_changed)
 
     def _refresh_tab2(self):
         df = self.df
@@ -370,6 +379,11 @@ class App(tk.Tk):
                 grouped = df.groupby("default")[cols].agg(["mean", "median", "std"])
                 fill_table(self.group_tree, grouped, keep_index=True)
         self._draw_chart()
+
+    def _on_tab_changed(self, _event=None):
+        if self.df is not None and self.nb.select() == str(self.tab2):
+            self.update_idletasks()
+            self._draw_chart()
 
     def _draw_chart(self):
         if not self._need_data():
