@@ -26,4 +26,5 @@ bash
 pip install -r requirements.txt
 streamlit run app.py
 
-The app will automatically look for the dataset in dataset/; if it isn't found, you can upload it from the sidebar instead.
+The app will automatically look for the dataset in dataset/; 
+if it isn't found, you can upload it from the sidebar instead.
